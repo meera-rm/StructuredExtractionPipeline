@@ -3,19 +3,26 @@
 Run: uvicorn api:app --reload --port 8000
 """
 
-import sys,logging
-from pathlib import Path
+import logging
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-sys.path.insert(0, str(Path(__file__).parent / "anthropic"))
-from jobschema import JobPosting  # type: ignore # noqa: E402
-
-from clients import OllamaClient
+from schema import JobPosting
+from clients import AnthropicClient, OllamaClient
 from extractor import ExtractionFailed, extract # type: ignore
 
+import os
+
+try:  # load .env when running locally; hosting platforms set env vars directly
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+   
 app = FastAPI()
 
 logging.basicConfig(
@@ -25,17 +32,25 @@ logging.basicConfig(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=origins,
     allow_methods=["POST"],
     allow_headers=["*"],
 )
 
-client = OllamaClient("llama3.2")
+# LLM_PROVIDER=anthropic for hosting; default "ollama" keeps local dev unchanged.
+if os.getenv("LLM_PROVIDER", "ollama") == "anthropic":
+    client = AnthropicClient(os.getenv("ANTHROPIC_MODEL", "claude-haiku-4-5"))
+else:
+    client = OllamaClient("llama3.2:3b")
 
 
 class ExtractRequest(BaseModel):
     text: str
 
+
+@app.get("/")
+def health():
+    return {"status": "ok", "provider": os.getenv("LLM_PROVIDER", "ollama")}
 
 @app.post("/api/extract")
 def extract_job(req: ExtractRequest): # type: ignore

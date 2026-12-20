@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+
 import './App.css'
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
 
 function App(){
+
+  
 
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
@@ -17,7 +19,7 @@ function App(){
     setResult(null);
 
     try {
-      const response = await fetch("http://localhost:8000/api/extract", {
+      const response = await fetch(`${API_URL}/api/extract`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
@@ -25,7 +27,8 @@ function App(){
 
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || `Request failed (${response.status})`);
+        const detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+        throw new Error(detail || `Request failed (${response.status})`);
       }
 
       setResult(await response.json());
@@ -47,7 +50,7 @@ function App(){
         boxSizing: "border-box"
       }}
     >
-      <h3
+      <h1
         style={{
           marginTop: "100px",
           marginBottom: "40px",
@@ -56,7 +59,7 @@ function App(){
         }}
       >
         STRUCTURED EXTRACTION PIPELINE
-      </h3>
+      </h1>
 
       <div
         style={{
@@ -79,6 +82,7 @@ function App(){
             resize: "vertical",
             boxSizing: "border-box"
           }}
+          aria-label="Job posting text"
         />
 
         <button

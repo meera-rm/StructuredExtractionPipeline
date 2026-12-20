@@ -39,6 +39,19 @@ class ExtractionFailed(Exception):
         super().__init__(message)
         self.attempts = attempts # type: ignore
 
+def drop_ungrounded_skills(obj, text: str):
+    """Remove skills that never appear in the source text (prevents invented skills)."""
+    STOPWORDS = {"required", "preferred", "experience", "skills", "plus"}
+
+    if hasattr(obj, "required_skills"):
+        source = " ".join(text.lower().split())   # collapse line breaks / extra spaces
+        kept = [s for s in obj.required_skills
+                if " ".join(s.lower().split()) in source and s.lower() not in STOPWORDS] 
+        removed = [s for s in obj.required_skills if s not in kept]
+        if removed:
+            log.info("dropped ungrounded skills: %s", removed)
+        obj.required_skills = kept
+    return obj
 
 def build_prompt(text: str, model_cls: Type[T]) -> str:
     """Turn the schema + input text into the first prompt.
@@ -55,7 +68,13 @@ def build_prompt(text: str, model_cls: Type[T]) -> str:
     """
     schema = model_cls.model_json_schema()
     field_names = list(schema["properties"].keys())
-    skeleton = json.dumps({name: "..." for name in field_names}, indent=2)
+    skeleton = json.dumps(
+        {
+            name: (["<item from the text>"] if schema["properties"][name].get("type") == "array" else f"<{name}>")
+            for name in field_names
+        },
+        indent=2,
+    )
     field_rules = "\n".join(
         f"    - {name}: {info['description']}"
         for name, info in schema["properties"].items()
@@ -71,11 +90,12 @@ def build_prompt(text: str, model_cls: Type[T]) -> str:
         Do NOT return the schema itself. Do NOT wrap the answer in "properties", "type", or any other schema keyword.
         For any field typed as a number: if the text gives a range (e.g. "$180,000-280,000/year"),
         use the lower bound as a plain integer with no currency symbols, commas, or units (e.g. 180000).
-
+        For any field typed as a list, always return a JSON array — use [] for an empty list, never an empty string "".
         Field-specific rules (read carefully, each field is distinct even if related):
-{field_rules}
+        {field_rules}
 
-        Your answer must look like this shape (values replaced with the real extracted data):
+        Your answer must have this shape. Replace every <...> with the real value
+        from the text; never copy the placeholders:
 
         {skeleton}
 
@@ -188,7 +208,8 @@ def extract(
         record["status"] = "ok"
         attempts.append(record) # type: ignore
         log.info("succeeded attempt=%s", attempt)
-        return obj
+        return drop_ungrounded_skills(obj, text)
+        #return obj
 
     raise ExtractionFailed(
         f"Failed to extract {model_cls.__name__} after {max_attempts} attempts",

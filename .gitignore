@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 PROJECT_DOCUMENTATION.md
+CHANGES_2026-11-06.md
+Python_crash_course.md
+Structured_Extraction_pipeline_notes.md

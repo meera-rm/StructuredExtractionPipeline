@@ -120,7 +120,7 @@ EXAMPLES = [ # type: ignore
             "company": None,
             "remote": True,
             "years_experience_min": 10,
-            "required_skills": ["python", "pytorch"],
+            "required_skills": ["python", "pytorch", "distributed training"],
         },
     ),
 
@@ -138,12 +138,7 @@ EXAMPLES = [ # type: ignore
             "years_experience_min": 3,
             # Non-tech role -- "skill" broadened to cover required
             # licenses/certifications per the widened field description.
-            "required_skills": [
-                "md or do degree",
-                "board certified in addiction medicine",
-                "dea registration",
-                "ny state physician license",
-            ],
+            "required_skills": [],
         },
     ),
     (
@@ -153,7 +148,11 @@ EXAMPLES = [ # type: ignore
             "company": "JPMorganChase",
             "remote": False,  # "Hybrid", not fully remote
             "years_experience_min": 5,
-            "required_skills": ["kafka", "ci/cd", "api", "distributed tracing"],
+            "required_skills": [
+                "kafka", "ci/cd", "api contract design", "distributed tracing",
+                "ai-assisted development tools", "role-based access control",
+                "observability","service ownership boundaries"
+            ],
         },
     ),
 ]

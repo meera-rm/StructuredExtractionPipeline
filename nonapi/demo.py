@@ -2,7 +2,7 @@ import logging
 
 from clients import FakeClient, OllamaClient # type: ignore
 from extractor import ExtractionFailed, extract # type: ignore
-from nonapi.test_extractor import JobPosting
+from schema import JobPosting
 
 logging.basicConfig(
     level=logging.INFO,
@@ -19,7 +19,7 @@ Base salary 145,000 - 175,000 depending on experience.
 """
 
 #CLIENT = FakeClient([responses.FENCED, responses.WRONG_TYPES, responses.VALID])
-CLIENT = OllamaClient("llama3.2")
+CLIENT = OllamaClient("llama3.2:3b")
 if __name__ == "__main__":
     try:
         result = extract(TEXT, JobPosting, CLIENT)

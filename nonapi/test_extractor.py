@@ -5,20 +5,11 @@ They cost nothing -- FakeClient never touches the network.
 """
 
 import pytest
-from pydantic import BaseModel, Field, ValidationError # type: ignore
 
 import nonapi.responses as responses
 from clients import FakeClient
 from extractor import ExtractionFailed, extract # type: ignore
-
-
-class JobPosting(BaseModel):
-    title: str = Field(description="The job title only, e.g. 'Senior Data Engineer'. Do not include the company name.")
-    company: str | None = Field(description="Hiring company name, separate from the title.")
-    location: str | None
-    remote: bool
-    years_experience_min: int | None = Field(description="Minimum years of experience required, as a number. Parse it out even if written as '7+ years' or '5-7 yrs'.")
-    required_skills: list[str] = Field(description="Concrete technologies only, e.g. 'python', 'airflow'. Do NOT include responsibilities or soft skills like 'production pipelines'.")
+from schema import JobPosting  # same schema the app (api.py) and eval use
 
 
 TEXT = "Senior Data Engineer at Acme Corp, NYC. 7+ years. Python, Airflow, AWS."

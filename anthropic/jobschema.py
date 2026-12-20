@@ -3,18 +3,23 @@ from pydantic import BaseModel, Field, ValidationError
 
 class JobPosting(BaseModel):
     title: str = Field(description="The job title only, e.g. 'Senior Data Engineer'. Do not include the company name.") # type: ignore
-    job_type: str
+    job_type: str = Field(description="Employment type and work arrangement, e.g. 'Full-time, Hybrid' or 'Contract, Remote'.")
     location: str | None
     job_description: str
     salary: int | None
     responsibilities: list[str]
     qualifications: list[str]
     company_name: str | None = Field(description="Hiring company name, separate from the title.")
-    years_experience_min: int | None = Field(description="Minimum years required, as a number, if stated anywhere in the text even as '7+ years'.")
+    years_experience_min: int | None = Field(description="Minimum years required, as a plain integer. Handle both patterns: '7+ years' -> 7, and a range like '1-4 years' -> 1 (the lower bound, same as the number-range rule).")
     insurance: bool | None
     types_of_insurance: str | None
-    required_skills: list[str] = Field(description="Concrete technologies only, extracted as short names, NOT full sentences. This must always be shorter than qualifications, never identical to it. Example: if qualifications contains the sentence 'Experience developing front-end web applications using React and TypeScript', required_skills should contain just ['React', 'TypeScript'] -- pull out only the tool/language names, discard the surrounding sentence.")
-
+    required_skills: list[str] = Field(description=(
+        "Concrete technologies only, as SHORT names (1-3 words), never full sentences. "
+        "Pull the tool/technology name out of the sentence and discard the rest. "
+        "Example: 'Experience designing event-driven architectures using Kafka' -> 'kafka'; "
+        "'Experience building CI/CD pipelines' -> 'ci/cd'. "
+        "Do NOT include responsibilities, soft skills, years of experience, or degrees."
+    ))
 
 if __name__ == "__main__":
 	good = { # type: ignore
